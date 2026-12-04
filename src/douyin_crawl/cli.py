@@ -7,11 +7,11 @@ import json
 import sys
 from pathlib import Path
 
-from mkc_douyin.assemble import assemble_batch
-from mkc_douyin.batch import create_batch_dir
-from mkc_douyin.doctor import doctor_report, resolve_home
-from mkc_douyin.fallback import CommandFallback
-from mkc_douyin.limits import (
+from douyin_crawl.assemble import assemble_batch
+from douyin_crawl.batch import create_batch_dir
+from douyin_crawl.doctor import doctor_report, resolve_home
+from douyin_crawl.fallback import CommandFallback
+from douyin_crawl.limits import (
     COLLECT_DEFAULT_COMMENTS,
     COLLECT_DEFAULT_POSTS,
     COLLECT_DEFAULT_SUB_COMMENTS,
@@ -23,16 +23,16 @@ from mkc_douyin.limits import (
     LimitError,
     enforce_limits,
 )
-from mkc_douyin.revalidate import revalidate_batch
-from mkc_douyin.runner import describe_plan, execute_crawl
-from mkc_douyin.secrets import load_dotenv
+from douyin_crawl.revalidate import revalidate_batch
+from douyin_crawl.runner import describe_plan, execute_crawl
+from douyin_crawl.secrets import load_dotenv
 
 
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(Path(".env"))
     parser = argparse.ArgumentParser(
-        prog="mkc-douyin",
-        description="MKC 抖音采集编排。默认只做小规模试采，允许带上限的楼中楼。",
+        prog="douyin-crawl",
+        description="面向多模态数据集构建的抖音采集编排。默认只做小规模试采，允许带上限的楼中楼。",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def TRIAL_MAX_POSTS_SAFE() -> int:
-    from mkc_douyin.limits import TRIAL_MAX_POSTS
+    from douyin_crawl.limits import TRIAL_MAX_POSTS
 
     return TRIAL_MAX_POSTS
 

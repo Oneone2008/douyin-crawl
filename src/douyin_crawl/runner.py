@@ -11,13 +11,24 @@ import threading
 import time
 from pathlib import Path
 
-from mkc_douyin.assemble import assemble_batch
-from mkc_douyin.crawl_failures import apply_crawl_log_failures
-from mkc_douyin.batch import create_batch_dir, write_json
-from mkc_douyin.fallback import CommandFallback
-from mkc_douyin.limits import CrawlSpec
-from mkc_douyin.schema import now_cn
-from mkc_douyin.secrets import cookie_status, read_cookie, redact
+from douyin_crawl.assemble import assemble_batch
+from douyin_crawl.crawl_failures import apply_crawl_log_failures
+from douyin_crawl.batch import create_batch_dir, write_json
+from douyin_crawl.envnames import (
+    MC_HEADLESS,
+    MC_HOME,
+    MC_KEYWORDS,
+    MC_LOGIN,
+    MC_MAX_COMMENTS,
+    MC_MAX_NOTES,
+    MC_MAX_SUB_COMMENTS,
+    MC_SAVE_PATH,
+    MC_SUB_COMMENTS,
+)
+from douyin_crawl.fallback import CommandFallback
+from douyin_crawl.limits import CrawlSpec
+from douyin_crawl.schema import now_cn
+from douyin_crawl.secrets import cookie_status, read_cookie, redact
 
 ENTRY = Path(__file__).resolve().parent / "drivers" / "mediacrawler_entry.py"
 HEARTBEAT_SEC = 30
@@ -125,15 +136,15 @@ def execute_crawl(spec: CrawlSpec) -> int:
 def _launch(spec: CrawlSpec, home: Path, save_path: Path, log_path: Path) -> tuple[int, str]:
     cookie = read_cookie() if spec.login == "cookie" else ""
     env = os.environ.copy()
-    env["MKC_MC_HOME"] = str(home)
-    env["MKC_MC_KEYWORDS"] = spec.keyword
-    env["MKC_MC_MAX_NOTES"] = str(spec.max_posts)
-    env["MKC_MC_MAX_COMMENTS"] = str(spec.max_comments_per_post)
-    env["MKC_MC_MAX_SUB_COMMENTS"] = str(spec.max_sub_comments_per_post if spec.sub_comments else 0)
-    env["MKC_MC_SUB_COMMENTS"] = "1" if spec.sub_comments and spec.max_sub_comments_per_post > 0 else "0"
-    env["MKC_MC_SAVE_PATH"] = str(save_path)
-    env["MKC_MC_LOGIN"] = spec.login
-    env["MKC_MC_HEADLESS"] = "1" if spec.headless else "0"
+    env[MC_HOME] = str(home)
+    env[MC_KEYWORDS] = spec.keyword
+    env[MC_MAX_NOTES] = str(spec.max_posts)
+    env[MC_MAX_COMMENTS] = str(spec.max_comments_per_post)
+    env[MC_MAX_SUB_COMMENTS] = str(spec.max_sub_comments_per_post if spec.sub_comments else 0)
+    env[MC_SUB_COMMENTS] = "1" if spec.sub_comments and spec.max_sub_comments_per_post > 0 else "0"
+    env[MC_SAVE_PATH] = str(save_path)
+    env[MC_LOGIN] = spec.login
+    env[MC_HEADLESS] = "1" if spec.headless else "0"
     env["PYTHONPATH"] = str(home) + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUNBUFFERED"] = "1"

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from mkc_douyin.limits import (
+from douyin_crawl.limits import (
     TRIAL_DEFAULT_POSTS,
     TRIAL_DEFAULT_SUB_COMMENTS,
     TRIAL_MAX_POSTS,
@@ -12,7 +12,7 @@ from mkc_douyin.limits import (
     LimitError,
     enforce_limits,
 )
-from mkc_douyin.secrets import cookie_status, load_dotenv, redact
+from douyin_crawl.secrets import cookie_status, load_dotenv, redact
 
 
 def _spec(**kwargs) -> CrawlSpec:
@@ -41,7 +41,7 @@ def test_trial_defaults_stay_small():
 
 
 def test_trial_rejects_many_posts_and_keywords(monkeypatch):
-    monkeypatch.setenv("MKC_CONFIRM_LARGE_CRAWL", "yes")
+    monkeypatch.setenv("DOUYIN_CRAWL_CONFIRM_LARGE_CRAWL", "yes")
     with pytest.raises(LimitError):
         enforce_limits(_spec(max_posts=6))
     with pytest.raises(LimitError):
@@ -71,10 +71,31 @@ def test_collect_without_confirm_stays_at_trial_scale():
 
 
 def test_collect_confirm_still_has_a_ceiling(monkeypatch):
-    monkeypatch.setenv("MKC_CONFIRM_LARGE_CRAWL", "yes")
+    monkeypatch.setenv("DOUYIN_CRAWL_CONFIRM_LARGE_CRAWL", "yes")
     enforce_limits(_spec(mode="collect", max_posts=30, keyword="人工智能,数学"))
     with pytest.raises(LimitError):
         enforce_limits(_spec(mode="collect", max_posts=31))
+
+
+def test_legacy_confirm_name_still_unlocks_collect(monkeypatch):
+    """仓库外旧脚本若仍设置旧变量名，正式采集确认应继续生效。"""
+
+    from douyin_crawl.envnames import CONFIRM_LARGE_CRAWL, legacy_name
+
+    old = legacy_name(CONFIRM_LARGE_CRAWL)
+    assert old == "".join(chr(code) for code in (77, 75, 67)) + "_CONFIRM_LARGE_CRAWL"
+    monkeypatch.delenv(CONFIRM_LARGE_CRAWL, raising=False)
+    monkeypatch.setenv(old, "yes")
+    enforce_limits(_spec(mode="collect", max_posts=30, keyword="人工智能,数学"))
+
+
+def test_new_confirm_name_wins_over_legacy(monkeypatch):
+    from douyin_crawl.envnames import CONFIRM_LARGE_CRAWL, legacy_name
+
+    monkeypatch.setenv(legacy_name(CONFIRM_LARGE_CRAWL), "yes")
+    monkeypatch.setenv(CONFIRM_LARGE_CRAWL, "no")
+    with pytest.raises(LimitError):
+        enforce_limits(_spec(mode="collect", max_posts=6))
 
 
 def test_redact_and_dotenv(tmp_path, monkeypatch):

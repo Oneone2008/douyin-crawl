@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from douyin_crawl.envnames import CONFIRM_LARGE_CRAWL, env_get
+
 
 TRIAL_DEFAULT_POSTS = 3
 TRIAL_MAX_POSTS = 5
@@ -60,7 +62,8 @@ def _split_keywords(keyword: str) -> list[str]:
 
 
 def confirm_large_crawl() -> bool:
-    return os.environ.get("MKC_CONFIRM_LARGE_CRAWL", "").strip().lower() in {
+    raw = env_get(os.environ, CONFIRM_LARGE_CRAWL, "") or ""
+    return raw.strip().lower() in {
         "1",
         "yes",
         "true",
@@ -134,13 +137,13 @@ def enforce_limits(spec: CrawlSpec) -> CrawlSpec:
     if len(keywords) > keyword_cap:
         raise LimitError(
             f"当前允许 {keyword_cap} 个关键词，实际有 {len(keywords)} 个。"
-            "未设置 MKC_CONFIRM_LARGE_CRAWL=yes 时只能 1 个关键词。"
+            + f"未设置 {CONFIRM_LARGE_CRAWL}=yes 时只能 1 个关键词。"
         )
     if spec.max_posts > post_cap:
         raise LimitError(
             f"当前允许最多 {post_cap} 条作品，实际为 {spec.max_posts}。"
-            "更大的数量需要先设置 MKC_CONFIRM_LARGE_CRAWL=yes，"
-            f"确认后上限仍为 {COLLECT_MAX_POSTS_CONFIRMED}。"
+            + f"更大的数量需要先设置 {CONFIRM_LARGE_CRAWL}=yes，"
+            + f"确认后上限仍为 {COLLECT_MAX_POSTS_CONFIRMED}。"
         )
     if spec.max_comments_per_post > comment_cap:
         raise LimitError(

@@ -1,7 +1,7 @@
 import asyncio
 
-from mkc_douyin.drivers.guards import attach_aweme_quota, attach_sub_comment_cap, allowed_aweme_ids
-from mkc_douyin.parse_raw import comment_level, is_first_level, parent_comment_id_of
+from douyin_crawl.drivers.guards import attach_aweme_quota, attach_sub_comment_cap, allowed_aweme_ids
+from douyin_crawl.parse_raw import comment_level, is_first_level, parent_comment_id_of
 
 
 class DummyCrawler:
@@ -124,7 +124,7 @@ def test_sub_comment_fetch_error_is_logged_and_does_not_raise():
     assert result["comments"] == []
     assert result["has_more"] == 0
     assert client.calls == 1
-    failures = getattr(client, "_mkc_comment_failures", [])
+    failures = getattr(client, "_douyin_comment_failures", [])
     assert len(failures) == 1
     assert failures[0]["work_id"] == "7617124416941608230"
     assert failures[0]["reason"] == "connect_error"
@@ -138,7 +138,7 @@ def test_get_comments_guard_swallows_connect_error():
         async def get_comments(self, aweme_id, semaphore):
             raise Boom("All connection attempts failed")
 
-    from mkc_douyin.drivers.guards import attach_comment_error_guard
+    from douyin_crawl.drivers.guards import attach_comment_error_guard
 
     ok, message = attach_comment_error_guard(FlakyCrawler)
     assert ok, message
@@ -148,6 +148,6 @@ def test_get_comments_guard_swallows_connect_error():
         return await crawler.get_comments("7617124416941608230", None)
 
     assert asyncio.run(run()) is None
-    failures = getattr(crawler, "_mkc_comment_failures", [])
+    failures = getattr(crawler, "_douyin_comment_failures", [])
     assert failures[0]["reason"] == "connect_error"
     assert failures[0]["work_id"] == "7617124416941608230"

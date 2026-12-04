@@ -12,6 +12,21 @@ import os
 import sys
 from types import SimpleNamespace
 
+from douyin_crawl.envnames import (
+    ENABLE_CDP,
+    MC_DRY,
+    MC_HEADLESS,
+    MC_HOME,
+    MC_KEYWORDS,
+    MC_LOGIN,
+    MC_MAX_COMMENTS,
+    MC_MAX_NOTES,
+    MC_SAVE_PATH,
+    MC_SUB_COMMENTS,
+    env_get,
+    env_require,
+)
+
 
 def _truthy(value: str | None, default: bool = False) -> bool:
     if value is None or value.strip() == "":
@@ -36,11 +51,11 @@ def apply_config(config_module, env: dict) -> None:
 def _apply_one(module, env: dict) -> None:
     module.PLATFORM = "dy"
     module.CRAWLER_TYPE = "search"
-    module.KEYWORDS = env["MKC_MC_KEYWORDS"]
-    module.CRAWLER_MAX_NOTES_COUNT = int(env["MKC_MC_MAX_NOTES"])
-    module.CRAWLER_MAX_COMMENTS_COUNT_SINGLENOTES = int(env["MKC_MC_MAX_COMMENTS"])
+    module.KEYWORDS = env_require(env, MC_KEYWORDS)
+    module.CRAWLER_MAX_NOTES_COUNT = int(env_require(env, MC_MAX_NOTES))
+    module.CRAWLER_MAX_COMMENTS_COUNT_SINGLENOTES = int(env_require(env, MC_MAX_COMMENTS))
     module.ENABLE_GET_COMMENTS = True
-    module.ENABLE_GET_SUB_COMMENTS = _truthy(env.get("MKC_MC_SUB_COMMENTS"), default=True)
+    module.ENABLE_GET_SUB_COMMENTS = _truthy(env_get(env, MC_SUB_COMMENTS), default=True)
     if hasattr(module, "ENABLE_GET_MEDIA"):
         module.ENABLE_GET_MEDIA = True
     if hasattr(module, "ENABLE_GET_MEIDAS"):
@@ -48,10 +63,10 @@ def _apply_one(module, env: dict) -> None:
     if not hasattr(module, "ENABLE_GET_MEDIA") and not hasattr(module, "ENABLE_GET_MEIDAS"):
         module.ENABLE_GET_MEDIA = True
     module.SAVE_DATA_OPTION = "jsonl"
-    module.SAVE_DATA_PATH = env["MKC_MC_SAVE_PATH"]
-    module.LOGIN_TYPE = env.get("MKC_MC_LOGIN", "qrcode")
+    module.SAVE_DATA_PATH = env_require(env, MC_SAVE_PATH)
+    module.LOGIN_TYPE = env_get(env, MC_LOGIN, "qrcode") or "qrcode"
     module.COOKIES = env.get("DY_COOKIES", "")
-    module.HEADLESS = env.get("MKC_MC_HEADLESS", "0") == "1"
+    module.HEADLESS = (env_get(env, MC_HEADLESS, "0") or "0") == "1"
     if hasattr(module, "CDP_HEADLESS"):
         module.CDP_HEADLESS = module.HEADLESS
     module.MAX_CONCURRENCY_NUM = 1
@@ -67,9 +82,9 @@ def _apply_one(module, env: dict) -> None:
         sleep_value = 2
     module.CRAWLER_MAX_SLEEP_SEC = max(2.0, sleep_value)
     # MediaCrawler 默认会开启 CDP 并连接已有 Chrome；未开远程调试时会一直等待、不弹登录窗。
-    # 只有显式设置 MKC_ENABLE_CDP=1 才启用 CDP。默认关闭。
+    # 只有显式设置 DOUYIN_CRAWL_ENABLE_CDP=1 才启用 CDP。默认关闭。
     if hasattr(module, "ENABLE_CDP_MODE"):
-        enabled = env.get("MKC_ENABLE_CDP", "0").strip() == "1"
+        enabled = (env_get(env, ENABLE_CDP, "0") or "0").strip() == "1"
         module.ENABLE_CDP_MODE = enabled
         if hasattr(module, "CDP_CONNECT_EXISTING"):
             module.CDP_CONNECT_EXISTING = enabled
@@ -95,20 +110,20 @@ def dry_summary(config_module) -> str:
 
 
 def run() -> int:
-    home = os.environ.get("MKC_MC_HOME", "")
+    home = env_get(os.environ, MC_HOME, "") or ""
     if not home:
-        print("缺少 MKC_MC_HOME", file=sys.stderr)
+        print(f"缺少 {MC_HOME}", file=sys.stderr)
         return 2
     sys.path.insert(0, home)
     os.chdir(home)
     import config  # MediaCrawler 的配置包。路径由上面的插入决定。
 
     apply_config(config, os.environ)
-    if os.environ.get("MKC_MC_DRY") == "1":
+    if env_get(os.environ, MC_DRY, "") == "1":
         print(dry_summary(config))
         return 0
 
-    from mkc_douyin.drivers.guards import install_mediacrawler_guards
+    from douyin_crawl.drivers.guards import install_mediacrawler_guards
 
     for note in install_mediacrawler_guards(os.environ):
         # install 函数已经打印；这里再写到 stderr 便于日志里看到。

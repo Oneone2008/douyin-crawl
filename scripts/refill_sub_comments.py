@@ -20,16 +20,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from mkc_douyin.batch import read_json, read_jsonl, replace_jsonl  # noqa: E402
-from mkc_douyin.crawl_failures import (  # noqa: E402
+from douyin_crawl.batch import read_json, read_jsonl, replace_jsonl  # noqa: E402
+from douyin_crawl.crawl_failures import (  # noqa: E402
     apply_crawl_log_failures,
     classify_exc_type,
     failure_record,
     format_failure_log,
 )
-from mkc_douyin.doctor import resolve_home  # noqa: E402
-from mkc_douyin.merge_comments import load_comment_items, merge_sub_comments_into_batch  # noqa: E402
-from mkc_douyin.schema import now_cn  # noqa: E402
+from douyin_crawl.doctor import resolve_home  # noqa: E402
+from douyin_crawl.envnames import (  # noqa: E402
+    ENABLE_CDP,
+    MC_HEADLESS,
+    MC_HOME,
+    MC_KEYWORDS,
+    MC_LOGIN,
+    MC_MAX_COMMENTS,
+    MC_MAX_NOTES,
+    MC_MAX_SUB_COMMENTS,
+    MC_SAVE_PATH,
+    MC_SUB_COMMENTS,
+)
+from douyin_crawl.merge_comments import load_comment_items, merge_sub_comments_into_batch  # noqa: E402
+from douyin_crawl.schema import now_cn  # noqa: E402
 
 CN_TZ = timezone(timedelta(hours=8), name="CST")
 RETRY_SLEEP_SEC = 12
@@ -132,24 +144,24 @@ def _crawl(
     max_attempts: int,
     login: str,
 ) -> int:
-    os.environ["MKC_ENABLE_CDP"] = "0"
-    os.environ["MKC_MC_HOME"] = str(home)
-    os.environ["MKC_MC_KEYWORDS"] = keyword
-    os.environ["MKC_MC_MAX_NOTES"] = "1"
-    os.environ["MKC_MC_MAX_COMMENTS"] = str(max_first)
-    os.environ["MKC_MC_MAX_SUB_COMMENTS"] = str(max_sub)
-    os.environ["MKC_MC_SUB_COMMENTS"] = "1"
-    os.environ["MKC_MC_SAVE_PATH"] = str(raw.resolve())
-    os.environ["MKC_MC_LOGIN"] = login
-    os.environ["MKC_MC_HEADLESS"] = "0"
+    os.environ[ENABLE_CDP] = "0"
+    os.environ[MC_HOME] = str(home)
+    os.environ[MC_KEYWORDS] = keyword
+    os.environ[MC_MAX_NOTES] = "1"
+    os.environ[MC_MAX_COMMENTS] = str(max_first)
+    os.environ[MC_MAX_SUB_COMMENTS] = str(max_sub)
+    os.environ[MC_SUB_COMMENTS] = "1"
+    os.environ[MC_SAVE_PATH] = str(raw.resolve())
+    os.environ[MC_LOGIN] = login
+    os.environ[MC_HEADLESS] = "0"
     os.environ["PYTHONUNBUFFERED"] = "1"
 
     home = Path(home).expanduser().resolve()
     sys.path.insert(0, str(home))
     os.chdir(home)
     import config  # MediaCrawler 配置
-    from mkc_douyin.drivers.mediacrawler_entry import apply_config
-    from mkc_douyin.drivers.guards import install_mediacrawler_guards
+    from douyin_crawl.drivers.mediacrawler_entry import apply_config
+    from douyin_crawl.drivers.guards import install_mediacrawler_guards
 
     apply_config(config, os.environ)
     if hasattr(config, "ENABLE_GET_MEDIA"):
@@ -165,11 +177,11 @@ def _crawl(
         _set_keyword(keyword)
         last_error = None
         for attempt in range(1, max_attempts + 1):
-            msg = f"[mkc-douyin] 第 {attempt}/{max_attempts} 次补抓楼中楼 work_id={work_id}"
+            msg = f"[douyin-crawl] 第 {attempt}/{max_attempts} 次补抓楼中楼 work_id={work_id}"
             print(msg)
-            logging.getLogger("mkc_douyin").info(msg)
+            logging.getLogger("douyin_crawl").info(msg)
             _reset_sub_cap(self, work_id)
-            before = len(getattr(getattr(self, "dy_client", None), "_mkc_comment_failures", []) or [])
+            before = len(getattr(getattr(self, "dy_client", None), "_douyin_comment_failures", []) or [])
             try:
                 await self.batch_get_note_comments([work_id])
             except Exception as exc:
@@ -181,23 +193,23 @@ def _crawl(
                     str(exc),
                 )
                 print(line)
-                logging.getLogger("mkc_douyin").error(line)
+                logging.getLogger("douyin_crawl").error(line)
                 if attempt < max_attempts:
-                    print(f"[mkc-douyin] 等待 {RETRY_SLEEP_SEC} 秒后重试，不会重跑整批。")
+                    print(f"[douyin-crawl] 等待 {RETRY_SLEEP_SEC} 秒后重试，不会重跑整批。")
                     await asyncio.sleep(RETRY_SLEEP_SEC)
                     continue
                 return
-            failures = getattr(getattr(self, "dy_client", None), "_mkc_comment_failures", []) or []
+            failures = getattr(getattr(self, "dy_client", None), "_douyin_comment_failures", []) or []
             new_failures = failures[before:]
             if new_failures and attempt < max_attempts:
-                print(f"[mkc-douyin] 本次仍有 {len(new_failures)} 条楼中楼拉取失败，等待 {RETRY_SLEEP_SEC} 秒后重试。")
+                print(f"[douyin-crawl] 本次仍有 {len(new_failures)} 条楼中楼拉取失败，等待 {RETRY_SLEEP_SEC} 秒后重试。")
                 last_error = new_failures[-1]
                 await asyncio.sleep(RETRY_SLEEP_SEC)
                 continue
             if new_failures:
-                print("[mkc-douyin] 已达到最大尝试次数，停止补抓。")
+                print("[douyin-crawl] 已达到最大尝试次数，停止补抓。")
             else:
-                print("[mkc-douyin] 本轮补抓请求已结束。")
+                print("[douyin-crawl] 本轮补抓请求已结束。")
             return
         if last_error:
             return
@@ -217,7 +229,7 @@ def _crawl(
             str(exc),
         )
         print(line, file=sys.stderr)
-        logging.getLogger("mkc_douyin").error(line)
+        logging.getLogger("douyin_crawl").error(line)
         return 3
 
 
@@ -228,14 +240,14 @@ def _set_keyword(keyword: str) -> None:
         source_keyword_var.set(keyword)
         request_keyword_var.set(keyword)
     except Exception as exc:
-        logging.getLogger("mkc_douyin").warning("未能设置 keyword var: %s", exc)
+        logging.getLogger("douyin_crawl").warning("未能设置 keyword var: %s", exc)
 
 
 def _reset_sub_cap(crawler, work_id: str) -> None:
     client = getattr(crawler, "dy_client", None)
     if client is None:
         return
-    counts = getattr(client, "_mkc_sub_counts", None)
+    counts = getattr(client, "_douyin_sub_counts", None)
     if isinstance(counts, dict):
         counts.pop(str(work_id), None)
 
@@ -255,7 +267,7 @@ def _merge_and_book(
         report = read_json(batch / "report.json")
         added_from_log = apply_crawl_log_failures(batch, log_path, report)
         # apply 已写 report；若没有任何新失败则不会重写，这里再确保最新合并计数已保存
-        from mkc_douyin.batch import write_json
+        from douyin_crawl.batch import write_json
 
         write_json(batch / "report.json", read_json(batch / "report.json"))
 
@@ -293,7 +305,7 @@ def _append_failure(batch: Path, record: dict) -> None:
     if report_path.is_file():
         report = read_json(report_path)
         report.setdefault("counts", {})["failures"] = len(rows)
-        from mkc_douyin.batch import write_json
+        from douyin_crawl.batch import write_json
 
         write_json(report_path, report)
 

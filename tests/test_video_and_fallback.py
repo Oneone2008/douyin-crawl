@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from mkc_douyin.fallback import _best_video, page_url_for
-from mkc_douyin.video_check import assess_video, detect_container, resolve_ffprobe
+from douyin_crawl.fallback import _best_video, page_url_for
+from douyin_crawl.video_check import assess_video, detect_container, resolve_ffprobe
 
 
 WORK = "7123456789012345678"

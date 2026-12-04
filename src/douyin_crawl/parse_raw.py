@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from mkc_douyin.schema import as_text, to_cn_iso
+from douyin_crawl.schema import as_text, to_cn_iso
 
 _ID_RE = re.compile(r"^\d{8,25}$")
 _VIDEO_EXT = {".mp4", ".m4v", ".mov", ".webm", ".mkv", ".flv", ".ts"}
