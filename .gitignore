@@ -1,0 +1,45 @@
+# 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# 密钥、登录态、Cookie。只允许示例文件入库。
+.env
+.env.*
+!.env.example
+*cookie*
+*cookies*
+*.cookie
+secrets/
+dy_user_data_dir/
+*_user_data_dir/
+browser_data/
+qrcode*.png
+*.db
+*.sqlite
+*.sqlite3
+
+# 外部爬虫源码与登录目录。不要把 MediaCrawler 整棵树提交进来。
+external/
+third_party/
+vendor/
+
+# 采集结果按批次落在本地，不入库。
+data/batches/**
+!data/batches/.gitkeep
+data/raw/
+logs/
+*.mp4
+*.m4v
+*.webm
+*.mkv
+*.flv
+
+# 本机常用的 3.11 虚拟环境和临时测试目录
+.venv311/
+.pytest-tmp/

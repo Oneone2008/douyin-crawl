@@ -1,0 +1,12 @@
+{
+  "keyword": "人工智能",
+  "max_posts": 3,
+  "max_comments_per_post": 10,
+  "max_sub_comments_per_post": 20,
+  "login": "qrcode",
+  "headless": false,
+  "mediacrawler_home": "external/MediaCrawler",
+  "out_root": "data/batches",
+  "min_video_bytes": 32768,
+  "sub_comments": true
+}
