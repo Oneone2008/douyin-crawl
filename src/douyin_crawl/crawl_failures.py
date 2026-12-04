@@ -10,9 +10,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from mkc_douyin.batch import read_json, read_jsonl, replace_jsonl, write_json
+from douyin_crawl.batch import read_json, read_jsonl, replace_jsonl, write_json
 
-FAILURE_LOG_PREFIX = "[mkc-douyin] COMMENT_FETCH_FAILED"
+FAILURE_LOG_PREFIX = "[douyin-crawl] COMMENT_FETCH_FAILED"
 
 _STRUCTURED_RE = re.compile(
     r"COMMENT_FETCH_FAILED\s+"

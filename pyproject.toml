@@ -3,19 +3,19 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mkc-douyin"
+name = "douyin-crawl"
 version = "0.1.0"
-description = "MKC 多模态立场数据集的抖音采集编排层。MediaCrawler 与 F2 作为外部工具，不内置其源码。"
+description = "面向多模态数据集构建的抖音采集编排层。MediaCrawler 与 F2 作为外部工具，不内置其源码。"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{name = "MKC"}]
+authors = [{name = "Oneone2008"}]
 dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
 [project.scripts]
-mkc-douyin = "mkc_douyin.cli:main"
+douyin-crawl = "douyin_crawl.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

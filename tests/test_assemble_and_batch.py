@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from mkc_douyin.assemble import assemble_batch
-from mkc_douyin.batch import create_batch_dir
-from mkc_douyin.fallback import FallbackResult
+from douyin_crawl.assemble import assemble_batch
+from douyin_crawl.batch import create_batch_dir
+from douyin_crawl.fallback import FallbackResult
 
 POST_OK = "7111111111111111111"
 POST_BAD = "7222222222222222222"

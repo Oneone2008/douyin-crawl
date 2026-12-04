@@ -17,9 +17,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from mkc_douyin.crawl_failures import classify_exc_type, failure_record, format_failure_log
+from douyin_crawl.crawl_failures import classify_exc_type, failure_record, format_failure_log
+from douyin_crawl.envnames import MC_MAX_NOTES, MC_MAX_SUB_COMMENTS, env_get
 
-logger = logging.getLogger("mkc_douyin.guards")
+logger = logging.getLogger("douyin_crawl.guards")
 
 
 def allowed_aweme_ids(tracker: dict, aweme_id: str, max_posts: int) -> bool:
@@ -73,18 +74,18 @@ def attach_aweme_quota(crawler_cls: type, max_posts: int) -> tuple[bool, str]:
 
 
 def _tracker(instance) -> dict:
-    tracker = getattr(instance, "_mkc_aweme_quota", None)
+    tracker = getattr(instance, "_douyin_aweme_quota", None)
     if tracker is None:
         tracker = {"ids": []}
-        instance._mkc_aweme_quota = tracker
+        instance._douyin_aweme_quota = tracker
     return tracker
 
 
 def _remember_failure(owner: Any, record: dict) -> None:
-    bucket = getattr(owner, "_mkc_comment_failures", None)
+    bucket = getattr(owner, "_douyin_comment_failures", None)
     if bucket is None:
         bucket = []
-        owner._mkc_comment_failures = bucket
+        owner._douyin_comment_failures = bucket
     bucket.append(record)
 
 
@@ -108,10 +109,10 @@ def attach_sub_comment_cap(client_cls: type, max_sub_comments: int) -> tuple[boo
         return False, "DouYinClient 缺少 get_sub_comments，无法限制楼中楼数量"
 
     async def get_sub_comments(self, aweme_id: str, comment_id: str, cursor: int = 0, *args, **kwargs):
-        counts = getattr(self, "_mkc_sub_counts", None)
+        counts = getattr(self, "_douyin_sub_counts", None)
         if counts is None:
             counts = {}
-            self._mkc_sub_counts = counts
+            self._douyin_sub_counts = counts
         key = str(aweme_id or "")
         used = counts.get(key, 0)
         if max_sub_comments <= 0 or used >= max_sub_comments:
@@ -165,11 +166,11 @@ def install_mediacrawler_guards(env: dict[str, str]) -> list[str]:
 
     notes: list[str] = []
     try:
-        max_posts = int(env.get("MKC_MC_MAX_NOTES", "0"))
+        max_posts = int(env_get(env, MC_MAX_NOTES, "0") or "0")
     except ValueError:
         max_posts = 0
     try:
-        max_sub = int(env.get("MKC_MC_MAX_SUB_COMMENTS", "0"))
+        max_sub = int(env_get(env, MC_MAX_SUB_COMMENTS, "0") or "0")
     except ValueError:
         max_sub = 0
 
@@ -195,5 +196,5 @@ def install_mediacrawler_guards(env: dict[str, str]) -> list[str]:
 
     for note in notes:
         logger.info(note)
-        print(f"[mkc-douyin] {note}")
+        print(f"[douyin-crawl] {note}")
     return notes

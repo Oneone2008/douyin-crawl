@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from mkc_douyin.assemble import _failed_video, _video_payload
-from mkc_douyin.batch import write_json
-from mkc_douyin.limits import MIN_VIDEO_BYTES_DEFAULT
-from mkc_douyin.schema import now_cn
-from mkc_douyin.video_check import assess_video, probe_playable
+from douyin_crawl.assemble import _failed_video, _video_payload
+from douyin_crawl.batch import write_json
+from douyin_crawl.limits import MIN_VIDEO_BYTES_DEFAULT
+from douyin_crawl.schema import now_cn
+from douyin_crawl.video_check import assess_video, probe_playable
 
 
 def revalidate_batch(

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mkc_douyin.assemble import _comment_row
-from mkc_douyin.batch import read_json, read_jsonl, replace_jsonl, write_json
-from mkc_douyin.parse_raw import (
+from douyin_crawl.assemble import _comment_row
+from douyin_crawl.batch import read_json, read_jsonl, replace_jsonl, write_json
+from douyin_crawl.parse_raw import (
     comment_id_of,
     is_comment,
     is_first_level,

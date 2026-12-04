@@ -5,9 +5,9 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from mkc_douyin.batch import append_index, write_json, write_jsonl
-from mkc_douyin.limits import TRIAL_DEFAULT_SUB_COMMENTS
-from mkc_douyin.parse_raw import (
+from douyin_crawl.batch import append_index, write_json, write_jsonl
+from douyin_crawl.limits import TRIAL_DEFAULT_SUB_COMMENTS
+from douyin_crawl.parse_raw import (
     candidate_videos,
     comment_id_of,
     comment_level,
@@ -21,9 +21,9 @@ from mkc_douyin.parse_raw import (
     published_at,
     work_id_from_item,
 )
-from mkc_douyin.schema import SCHEMA_VERSION, as_text, now_cn
-from mkc_douyin.video_check import VideoAssessment, assess_video
-from mkc_douyin.fallback import page_url_for
+from douyin_crawl.schema import SCHEMA_VERSION, as_text, now_cn
+from douyin_crawl.video_check import VideoAssessment, assess_video
+from douyin_crawl.fallback import page_url_for
 
 _EXT = {"mp4": ".mp4", "webm": ".webm", "flv": ".flv"}
 
@@ -494,7 +494,7 @@ def _resolve_video(
 
 
 def _default_prober():
-    from mkc_douyin.video_check import probe_playable
+    from douyin_crawl.video_check import probe_playable
 
     return probe_playable
 

@@ -1,6 +1,6 @@
-# MKC 抖音采集编排
+# 多模态数据集构建的抖音采集编排
 
-这个仓库给 Junxi 的 MKC 多模态立场数据集准备抖音原帖、元数据、评论（含带上限的楼中楼）和视频文件。它是编排层：自己不实现签名和接口，而是调用外部的 MediaCrawler；某个作品的视频文件缺失、为空、过小或不能播放时，再按同一个作品 id 用 F2 或 yt-dlp 补一次。
+这个仓库为多模态数据集构建准备抖音原帖、元数据、评论（含带上限的楼中楼）和视频文件。它是编排层：自己不实现签名和接口，而是调用外部的 MediaCrawler；某个作品的视频文件缺失、为空、过小或不能播放时，再按同一个作品 id 用 F2 或 yt-dlp 补一次。
 
 作品、评论和视频都用抖音的 `aweme_id` / `item_id` 对齐，规范化后的字段名叫 `work_id`。
 
@@ -10,7 +10,7 @@
 
 抖音没有对这种非官方采集提供稳定的公开授权。使用 MediaCrawler、F2 或 yt-dlp 抓取页面，可能违反抖音的服务条款；站点一改版，这些工具就会失效。
 
-本仓库把这些工具接了起来，并用假数据跑通了编排、校验和回退。这不等于已经在 Junxi 的电脑上完成过登录后的实采，也不等于当前的抖音页面仍然接受这些工具。请只做小规模、非商业的学习研究，并自行判断是否符合平台规则和所在单位的要求。
+本仓库把这些工具接了起来，并用假数据跑通了编排、校验和回退。这不等于已经在目标机器上完成过登录后的实采，也不等于当前的抖音页面仍然接受这些工具。请只做小规模、非商业的学习研究，并自行判断是否符合平台规则和所在单位的要求。
 
 不要把采集规模调大去扫全站。MediaCrawler 许可证明确禁止大规模爬取和对平台运营造成干扰。
 
@@ -156,7 +156,7 @@ set MEDIACRAWLER_HOME=D:\tools\MediaCrawler
 自检不登录、不抓取：
 
 ```bash
-python -m mkc_douyin doctor
+python -m douyin_crawl doctor
 ```
 
 ## 登录和密钥
@@ -169,13 +169,13 @@ Cookie 与二维码登录态不要提交。
 ```bash
 export DY_COOKIES='你的 Cookie'
 # 或者
-export DY_COOKIE_FILE="$HOME/.config/mkc-douyin/cookies.txt"
-python -m mkc_douyin trial --keyword 人工智能 --login cookie
+export DY_COOKIE_FILE="$HOME/.config/douyin-crawl/cookies.txt"
+python -m douyin_crawl trial --keyword 人工智能 --login cookie
 ```
 
 `.env.example` 里只有空变量名。复制成 `.env` 后可以放在仓库根目录，`.env` 已被忽略。程序不会在帮助文本、计划输出和 `report.json` 里打印 Cookie 内容。
 
-CDP 默认关闭。只有显式设置 `MKC_ENABLE_CDP=1` 时，编排层才会打开 MediaCrawler 的 CDP 并允许连接已有 Chrome。不设置或设为其他值时，即使 MediaCrawler 自己的默认是开启 CDP，也会被关掉，以免未开远程调试时一直等待、不弹出登录窗。
+CDP 默认关闭。只有显式设置 `DOUYIN_CRAWL_ENABLE_CDP=1` 时，编排层才会打开 MediaCrawler 的 CDP 并允许连接已有 Chrome。不设置或设为其他值时，即使 MediaCrawler 自己的默认是开启 CDP，也会被关掉，以免未开远程调试时一直等待、不弹出登录窗。
 
 ## 命令
 
@@ -184,22 +184,22 @@ CDP 默认关闭。只有显式设置 `MKC_ENABLE_CDP=1` 时，编排层才会�
 MediaCrawler 的抖音搜索一页固定 10 条，上游还会把小于 10 的 `CRAWLER_MAX_NOTES_COUNT` 抬到 10。编排层不会因此多下载媒体或评论：只对前 `max_posts` 条作品拉视频和评论，多出来的搜索结果可以留在 `raw/`。采集过程中，MediaCrawler 日志会实时写入 `logs/mediacrawler.log`（长时间无输出时会写心跳），不必等到进程结束。
 
 ```bash
-python -m mkc_douyin trial --keyword 人工智能 --dry-run
-python -m mkc_douyin trial --keyword 人工智能 --max-posts 3
+python -m douyin_crawl trial --keyword 人工智能 --dry-run
+python -m douyin_crawl trial --keyword 人工智能 --max-posts 3
 python scripts/trial_crawl.py --keyword 人工智能 --max-posts 3
 ```
 
-`collect` 读取 JSON 配置。仓库里的 `config/collect.example.json` 同样是 3 条作品、1 个关键词，并默认打开楼中楼（每帖最多 20 条）。未设置 `MKC_CONFIRM_LARGE_CRAWL=yes` 时，正式采集也不能超过试采规模。设置之后，单次仍限制在 30 条作品、3 个关键词、每条 100 条一级评论和 100 条楼中楼以内。再大的需求请分成多次，每次一个新批次。
+`collect` 读取 JSON 配置。仓库里的 `config/collect.example.json` 同样是 3 条作品、1 个关键词，并默认打开楼中楼（每帖最多 20 条）。未设置 `DOUYIN_CRAWL_CONFIRM_LARGE_CRAWL=yes` 时，正式采集也不能超过试采规模。设置之后，单次仍限制在 30 条作品、3 个关键词、每条 100 条一级评论和 100 条楼中楼以内。再大的需求请分成多次，每次一个新批次。
 
 ```bash
-python -m mkc_douyin collect --config config/collect.example.json --dry-run
-python -m mkc_douyin collect --config config/collect.example.json
+python -m douyin_crawl collect --config config/collect.example.json --dry-run
+python -m douyin_crawl collect --config config/collect.example.json
 ```
 
 已经有 MediaCrawler 原始目录、只想整理对齐时：
 
 ```bash
-python -m mkc_douyin normalize \
+python -m douyin_crawl normalize \
   --raw /path/to/mediacrawler-jsonl \
   --keyword 人工智能 \
   --max-posts 3 \
@@ -211,7 +211,7 @@ python -m mkc_douyin normalize \
 对已有批次里的视频补做流检测、不重新爬取：
 
 ```bash
-python -m mkc_douyin verify-videos --batch data/batches/<批次目录>
+python -m douyin_crawl verify-videos --batch data/batches/<批次目录>
 ```
 
 `doctor` 会检查 Python 是否为 3.11+（并警告 3.14 和不是 `.venv311` 的环境）、ffprobe 是否找得到，以及 MediaCrawler 是否就绪。推荐使用 Python 3.11 虚拟环境（目录名可以是 `.venv311`）。可通过 `FFPROBE_BIN` 指定 ffprobe 路径。

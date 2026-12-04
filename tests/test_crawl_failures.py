@@ -1,23 +1,23 @@
 import json
 from pathlib import Path
 
-from mkc_douyin.batch import read_json, read_jsonl, write_json, write_jsonl
-from mkc_douyin.crawl_failures import apply_crawl_log_failures, parse_crawl_log
-from mkc_douyin.merge_comments import merge_sub_comments_into_batch
+from douyin_crawl.batch import read_json, read_jsonl, write_json, write_jsonl
+from douyin_crawl.crawl_failures import apply_crawl_log_failures, parse_crawl_log
+from douyin_crawl.merge_comments import merge_sub_comments_into_batch
 
 
 SAMPLE_LOG = """
 2026-12-03 22:04:22 asyncio ERROR (base_events.py:1785) - Task exception was never retrieved
-future: <Task finished name='7617124416941608230' coro=<DouYinCrawler.get_comments() done, defined at D:\\MKC\\mkc-douyin\\external\\MediaCrawler\\media_platform\\douyin\\core.py:253> exception=ConnectError('All connection attempts failed')>
+future: <Task finished name='7617124416941608230' coro=<DouYinCrawler.get_comments() done, defined at D:\\work\\douyin-crawl\\external\\MediaCrawler\\media_platform\\douyin\\core.py:253> exception=ConnectError('All connection attempts failed')>
 httpcore.ConnectError: All connection attempts failed
     sub_comments_res = await self.get_sub_comments(aweme_id, comment_id, sub_comments_cursor)
-  File "D:\\MKC\\mkc-douyin\\src\\mkc_douyin\\drivers\\guards.py", line 93, in get_sub_comments
-  File "D:\\MKC\\mkc-douyin\\external\\MediaCrawler\\media_platform\\douyin\\client.py", line 276, in get_sub_comments
+  File "D:\\work\\douyin-crawl\\src\\douyin_crawl\\drivers\\guards.py", line 93, in get_sub_comments
+  File "D:\\work\\douyin-crawl\\external\\MediaCrawler\\media_platform\\douyin\\client.py", line 276, in get_sub_comments
 httpx.ConnectError: All connection attempts failed
 """
 
 STRUCTURED_LOG = (
-    "[mkc-douyin] COMMENT_FETCH_FAILED work_id=7617124416941608230 "
+    "[douyin-crawl] COMMENT_FETCH_FAILED work_id=7617124416941608230 "
     "reason=connect_error exc_type=ConnectError detail=All connection attempts failed\n"
 )
 

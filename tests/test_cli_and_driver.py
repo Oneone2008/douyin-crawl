@@ -4,12 +4,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from mkc_douyin.cli import main
-from mkc_douyin.drivers.mediacrawler_entry import _apply_one
-from mkc_douyin.revalidate import revalidate_batch
+from douyin_crawl.cli import main
+from douyin_crawl.drivers.mediacrawler_entry import _apply_one
+from douyin_crawl.revalidate import revalidate_batch
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY = ROOT / "src" / "mkc_douyin" / "drivers" / "mediacrawler_entry.py"
+ENTRY = ROOT / "src" / "douyin_crawl" / "drivers" / "mediacrawler_entry.py"
 
 
 class DummyConfig:
@@ -29,6 +29,8 @@ class DummyConfig:
     MAX_CONCURRENCY_NUM = 4
     ENABLE_GET_WORDCLOUD = True
     CRAWLER_MAX_SLEEP_SEC = 0
+    ENABLE_CDP_MODE = True
+    CDP_CONNECT_EXISTING = True
 
 
 def test_apply_config_enables_media_and_sub_comments():
@@ -37,12 +39,12 @@ def test_apply_config_enables_media_and_sub_comments():
     _apply_one(
         module,
         {
-            "MKC_MC_KEYWORDS": "人工智能",
-            "MKC_MC_MAX_NOTES": "3",
-            "MKC_MC_MAX_COMMENTS": "10",
-            "MKC_MC_SAVE_PATH": "/tmp/mkc-out",
-            "MKC_MC_LOGIN": "cookie",
-            "MKC_MC_HEADLESS": "0",
+            "DOUYIN_CRAWL_MC_KEYWORDS": "人工智能",
+            "DOUYIN_CRAWL_MC_MAX_NOTES": "3",
+            "DOUYIN_CRAWL_MC_MAX_COMMENTS": "10",
+            "DOUYIN_CRAWL_MC_SAVE_PATH": "/tmp/douyin-crawl-out",
+            "DOUYIN_CRAWL_MC_LOGIN": "cookie",
+            "DOUYIN_CRAWL_MC_HEADLESS": "0",
             "DY_COOKIES": secret,
         },
     )
@@ -54,6 +56,8 @@ def test_apply_config_enables_media_and_sub_comments():
     assert module.SAVE_DATA_OPTION == "jsonl"
     assert module.COOKIES == secret
     assert module.CRAWLER_MAX_SLEEP_SEC >= 2
+    assert module.ENABLE_CDP_MODE is False
+    assert module.CDP_CONNECT_EXISTING is False
 
 
 def test_apply_config_can_disable_sub_comments():
@@ -61,13 +65,13 @@ def test_apply_config_can_disable_sub_comments():
     _apply_one(
         module,
         {
-            "MKC_MC_KEYWORDS": "人工智能",
-            "MKC_MC_MAX_NOTES": "3",
-            "MKC_MC_MAX_COMMENTS": "10",
-            "MKC_MC_SUB_COMMENTS": "0",
-            "MKC_MC_SAVE_PATH": "/tmp/mkc-out",
-            "MKC_MC_LOGIN": "qrcode",
-            "MKC_MC_HEADLESS": "0",
+            "DOUYIN_CRAWL_MC_KEYWORDS": "人工智能",
+            "DOUYIN_CRAWL_MC_MAX_NOTES": "3",
+            "DOUYIN_CRAWL_MC_MAX_COMMENTS": "10",
+            "DOUYIN_CRAWL_MC_SUB_COMMENTS": "0",
+            "DOUYIN_CRAWL_MC_SAVE_PATH": "/tmp/douyin-crawl-out",
+            "DOUYIN_CRAWL_MC_LOGIN": "qrcode",
+            "DOUYIN_CRAWL_MC_HEADLESS": "0",
         },
     )
     assert module.ENABLE_GET_SUB_COMMENTS is False
@@ -106,14 +110,14 @@ def test_driver_dry_run_hides_cookie(tmp_path):
     env = os.environ.copy()
     env.update(
         {
-            "MKC_MC_HOME": str(home),
-            "MKC_MC_DRY": "1",
-            "MKC_MC_KEYWORDS": "人工智能",
-            "MKC_MC_MAX_NOTES": "3",
-            "MKC_MC_MAX_COMMENTS": "10",
-            "MKC_MC_SAVE_PATH": str(tmp_path / "out"),
-            "MKC_MC_LOGIN": "cookie",
-            "MKC_MC_HEADLESS": "0",
+            "DOUYIN_CRAWL_MC_HOME": str(home),
+            "DOUYIN_CRAWL_MC_DRY": "1",
+            "DOUYIN_CRAWL_MC_KEYWORDS": "人工智能",
+            "DOUYIN_CRAWL_MC_MAX_NOTES": "3",
+            "DOUYIN_CRAWL_MC_MAX_COMMENTS": "10",
+            "DOUYIN_CRAWL_MC_SAVE_PATH": str(tmp_path / "out"),
+            "DOUYIN_CRAWL_MC_LOGIN": "cookie",
+            "DOUYIN_CRAWL_MC_HEADLESS": "0",
             "DY_COOKIES": secret,
         }
     )
@@ -182,13 +186,13 @@ def test_driver_runs_fake_crawler_without_reparsing(tmp_path):
     env = os.environ.copy()
     env.update(
         {
-            "MKC_MC_HOME": str(home),
-            "MKC_MC_KEYWORDS": "人工智能",
-            "MKC_MC_MAX_NOTES": "3",
-            "MKC_MC_MAX_COMMENTS": "10",
-            "MKC_MC_SAVE_PATH": str(save),
-            "MKC_MC_LOGIN": "cookie",
-            "MKC_MC_HEADLESS": "0",
+            "DOUYIN_CRAWL_MC_HOME": str(home),
+            "DOUYIN_CRAWL_MC_KEYWORDS": "人工智能",
+            "DOUYIN_CRAWL_MC_MAX_NOTES": "3",
+            "DOUYIN_CRAWL_MC_MAX_COMMENTS": "10",
+            "DOUYIN_CRAWL_MC_SAVE_PATH": str(save),
+            "DOUYIN_CRAWL_MC_LOGIN": "cookie",
+            "DOUYIN_CRAWL_MC_HEADLESS": "0",
             "DY_COOKIES": secret,
         }
     )
@@ -225,6 +229,7 @@ def test_cli_dry_run_and_limits(tmp_path, monkeypatch, capsys):
     assert "没有创建批次" in out
     assert "Python:" in captured.out
     assert "ffprobe:" in captured.out
+    assert "DOUYIN_CRAWL_ENABLE_CDP=1" in captured.out
 
 
 def test_cli_normalize(tmp_path, monkeypatch):
@@ -311,6 +316,137 @@ def test_verify_videos_updates_report(tmp_path):
     assert post["video"]["status"] == "ok"
     assert post["video"]["verified"] is True
     assert post["video"]["playable"] is True
+
+
+def test_cdp_follows_public_name_and_legacy_fallback():
+    from douyin_crawl.envnames import ENABLE_CDP, legacy_name
+
+    enabled = DummyConfig()
+    _apply_one(enabled, _sample_mc_env() | {ENABLE_CDP: "1"})
+    assert enabled.ENABLE_CDP_MODE is True
+    assert enabled.CDP_CONNECT_EXISTING is True
+
+    legacy = DummyConfig()
+    old = legacy_name(ENABLE_CDP)
+    assert old == "".join(chr(code) for code in (77, 75, 67)) + "_ENABLE_CDP"
+    _apply_one(legacy, _sample_mc_env() | {old: "1"})
+    assert legacy.ENABLE_CDP_MODE is True
+
+    preferred = DummyConfig()
+    _apply_one(preferred, _sample_mc_env() | {ENABLE_CDP: "0", old: "1"})
+    assert preferred.ENABLE_CDP_MODE is False
+
+
+def _sample_mc_env() -> dict[str, str]:
+    return {
+        "DOUYIN_CRAWL_MC_KEYWORDS": "人工智能",
+        "DOUYIN_CRAWL_MC_MAX_NOTES": "3",
+        "DOUYIN_CRAWL_MC_MAX_COMMENTS": "10",
+        "DOUYIN_CRAWL_MC_SAVE_PATH": "/tmp/douyin-crawl-out",
+        "DOUYIN_CRAWL_MC_LOGIN": "qrcode",
+        "DOUYIN_CRAWL_MC_HEADLESS": "0",
+    }
+
+
+def _legacy_only(env: dict[str, str]) -> dict[str, str]:
+    from douyin_crawl.envnames import legacy_name
+
+    return {legacy_name(key) if key.startswith("DOUYIN_CRAWL_") else key: value for key, value in env.items()}
+
+
+def test_apply_config_accepts_legacy_media_env_names():
+    module = DummyConfig()
+    _apply_one(module, _legacy_only(_sample_mc_env()))
+    assert module.KEYWORDS == "人工智能"
+    assert module.CRAWLER_MAX_NOTES_COUNT == 3
+    assert module.ENABLE_CDP_MODE is False
+
+
+def test_driver_dry_run_accepts_legacy_env_names(tmp_path):
+    home = tmp_path / "MediaCrawler"
+    home.mkdir()
+    (home / "config.py").write_text(
+        "\n".join(
+            [
+                "PLATFORM='xhs'",
+                "KEYWORDS=''",
+                "CRAWLER_TYPE='search'",
+                "CRAWLER_MAX_NOTES_COUNT=15",
+                "CRAWLER_MAX_COMMENTS_COUNT_SINGLENOTES=10",
+                "ENABLE_GET_COMMENTS=False",
+                "ENABLE_GET_SUB_COMMENTS=False",
+                "ENABLE_GET_MEDIA=False",
+                "ENABLE_GET_MEIDAS=False",
+                "SAVE_DATA_OPTION='db'",
+                "SAVE_DATA_PATH=''",
+                "LOGIN_TYPE='qrcode'",
+                "COOKIES=''",
+                "HEADLESS=False",
+                "MAX_CONCURRENCY_NUM=4",
+                "ENABLE_GET_WORDCLOUD=True",
+                "ENABLE_IP_PROXY=True",
+                "START_PAGE=3",
+                "CRAWLER_MAX_SLEEP_SEC=0",
+                "ENABLE_CDP_MODE=True",
+                "CDP_CONNECT_EXISTING=True",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    fresh = {
+        "DOUYIN_CRAWL_MC_HOME": str(home),
+        "DOUYIN_CRAWL_MC_DRY": "1",
+        "DOUYIN_CRAWL_MC_KEYWORDS": "人工智能",
+        "DOUYIN_CRAWL_MC_MAX_NOTES": "3",
+        "DOUYIN_CRAWL_MC_MAX_COMMENTS": "10",
+        "DOUYIN_CRAWL_MC_SAVE_PATH": str(tmp_path / "out"),
+        "DOUYIN_CRAWL_MC_LOGIN": "cookie",
+        "DOUYIN_CRAWL_MC_HEADLESS": "0",
+        "DY_COOKIES": "legacy-cookie-token",
+    }
+    env = os.environ.copy()
+    for key in list(env):
+        if key.startswith("DOUYIN_CRAWL_"):
+            env.pop(key, None)
+    env.update(_legacy_only(fresh))
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    completed = subprocess.run(
+        [sys.executable, str(ENTRY)],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "keywords=人工智能" in completed.stdout
+    assert "max_notes=3" in completed.stdout
+    assert "legacy-cookie-token" not in completed.stdout
+    assert "legacy-cookie-token" not in completed.stderr
+
+
+def test_tracked_files_omit_legacy_codename():
+    """跟踪文件里不应再出现历史代号。用码点拼出，避免本测试自己留下那三个字母。"""
+
+    needle = "".join(chr(code) for code in (109, 107, 99))
+    completed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    )
+    hits = []
+    for name in completed.stdout.decode("utf-8").split("\0"):
+        if not name:
+            continue
+        path = ROOT / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore").lower()
+        if needle in text:
+            hits.append(name)
+    assert hits == []
 
 
 def test_repo_does_not_vendor_crawlers_or_secrets():

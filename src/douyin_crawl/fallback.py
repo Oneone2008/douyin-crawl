@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
-from mkc_douyin.secrets import redact
-from mkc_douyin.video_check import detect_container
+from douyin_crawl.secrets import redact
+from douyin_crawl.video_check import detect_container
 
 ALLOWED_HOSTS = {
     "www.douyin.com",
@@ -137,7 +137,7 @@ def _ytdlp_command(binary: str, page_url: str, dest_dir: Path, work_id: str) -> 
 
 
 def _run(command: list[str], cwd: Path, timeout_sec: int) -> tuple[int, str]:
-    from mkc_douyin.secrets import read_cookie
+    from douyin_crawl.secrets import read_cookie
 
     secret = read_cookie()
     try:

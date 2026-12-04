@@ -6,14 +6,14 @@ import shutil
 import sys
 from pathlib import Path
 
-from mkc_douyin.limits import (
+from douyin_crawl.limits import (
     TRIAL_DEFAULT_COMMENTS,
     TRIAL_DEFAULT_POSTS,
     TRIAL_DEFAULT_SUB_COMMENTS,
     TRIAL_MAX_POSTS,
 )
-from mkc_douyin.secrets import cookie_status
-from mkc_douyin.video_check import resolve_ffprobe
+from douyin_crawl.secrets import cookie_status
+from douyin_crawl.video_check import resolve_ffprobe
 
 
 def resolve_home(explicit: str | None) -> Path:
@@ -38,15 +38,12 @@ def doctor_report(home: Path) -> tuple[str, int]:
         errors.append("需要 Python 3.11 或以上才能运行 MediaCrawler 编排。")
     elif version >= (3, 14):
         warnings.append(
-            "当前是 Python 3.14 环境。MediaCrawler 请改用 "
-            r"D:\MKC\mkc-douyin\.venv311\Scripts\python.exe（3.11.9）。"
+            "当前是 Python 3.14 环境。MediaCrawler 请改用仓库里的 "
+            ".venv311 解释器（建议 Python 3.11）。"
         )
     exe_text = str(executable)
     if ".venv311" not in exe_text:
-        warnings.append(
-            "当前解释器不是 .venv311。"
-            r"请用 D:\MKC\mkc-douyin\.venv311\Scripts\python.exe 运行采集。"
-        )
+        warnings.append("当前解释器不是 .venv311。请用仓库里的 .venv311 运行采集。")
 
     ffprobe = resolve_ffprobe()
     if ffprobe:
@@ -74,7 +71,7 @@ def doctor_report(home: Path) -> tuple[str, int]:
             f"硬上限 {TRIAL_MAX_POSTS} 条作品"
         ),
         "楼中楼: 默认允许，须保留真实 parent_comment_id，每帖有上限",
-        "CDP: 默认关闭，只有 MKC_ENABLE_CDP=1 才启用",
+        "CDP: 默认关闭，只有 DOUYIN_CRAWL_ENABLE_CDP=1 才启用",
         "禁止: TikHub 等非官方付费聚合接口",
     ]
     if warnings:
